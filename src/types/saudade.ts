@@ -22,6 +22,10 @@ export interface FSRSRecord {
   interval: number;    // Scheduled interval in days
   phase?: CardPhase;   // Cards only; missing on records from older versions (treated as 'review')
   learningSteps?: number; // Cards only: current short-term learning step
+  /** Cards: 7 once on FSRS-7 (see lib/fsrs.ts); missing for cards still on FSRS-6. */
+  model?: 7;
+  /** Cards on FSRS-7: the fast memory trace (S is then the slow one). */
+  stabilityFast?: number;
 }
 
 export interface DocumentItem {

@@ -34,6 +34,11 @@ En mode navigateur (`npm run dev`), les données restent dans le localStorage du
 - Limites par jour (Réglages) : cartes à trou différentes (50 par défaut) et documents + extraits (20 par défaut). La file ne montre que les plus prioritaires ; une ligne indique ce qui attend au-delà.
 - Chaque matin, si « Reporter automatiquement le surplus » est coché (par défaut), les documents et extraits en trop sont reprogrammés plus tard : 1 jour pour les plus prioritaires, jusqu'à la moitié de leur intervalle (16 jours au plus) pour les moins prioritaires. Un message permet d'annuler ; « Reporter maintenant » fait la même chose à la demande (après un gros import, par exemple). Les cartes ne sont jamais reportées : celles au-delà de la limite attendent le lendemain.
 
+## Calendrier des cartes (FSRS-7)
+- Les cartes suivent **FSRS-7** (bibliothèque ts-fsrs 6) : deux traces de mémoire, une rapide et une lente, ce qui rend compte des révisions rapprochées. Étapes courtes inchangées : 1 puis 10 minutes pour une nouvelle carte, 10 minutes après un oubli ; ensuite des intervalles en jours, légèrement dispersés.
+- Les cartes apprises avec FSRS-6 passent à FSRS-7 au démarrage quand tout leur historique de révision est connu : leur mémoire est recalculée à partir de cet historique, leur date de révision ne change pas. Celles dont l'historique est incomplet (exemples, versions anciennes) restent sur FSRS-6, comme le recommande ts-fsrs.
+- Avec la synchronisation, mettez à jour tous les appareils (ordinateurs et téléphone) : chacun recalcule le calendrier des cartes à partir des révisions, avec sa propre version.
+
 ## Modifier un extrait ou une carte
 - Bouton « Modifier » dans la file, la révision (touche E) et la bibliothèque.
 - Modifier un extrait modifie aussi le passage dans le document d'origine (et dans l'extrait parent) ; seule la partie changée est remplacée, la mise en forme autour est conservée. Si le passage n'est plus retrouvé tel quel, seul l'extrait change (un message le signale). Annulable (Ctrl+Z).

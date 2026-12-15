@@ -1,3 +1,4 @@
+import { migrateCardsToFSRS7 } from './fsrs';
 import { DocumentItem, ExtractItem, ClozeItem, ReviewLog, SaudadeStats } from '../types/saudade';
 import { SAMPLE_DOCUMENTS, SAMPLE_EXTRACTS, SAMPLE_CLOZES } from './sampleData';
 import { CollectionName, getRaw, setRaw, setDocuments, reportStorageError } from './kv';
@@ -155,8 +156,9 @@ export class SaudadeStorage {
 
   static getClozes(): ClozeItem[] {
     const stored = load<ClozeItem[]>('clozes', isArray, () => SAMPLE_CLOZES, []);
-    // Older cards with several deletion numbers become one card per number.
-    const clzs = splitClozeNotes(stored);
+    // Older cards with several deletion numbers become one card per number; cards
+    // learned with FSRS-6 whose whole history is known move to FSRS-7.
+    const clzs = migrateCardsToFSRS7(splitClozeNotes(stored), this.getReviewLogs());
     if (clzs !== stored) save('clozes', clzs);
     return clzs.map((clz) => ({ ...clz, folder: clz.folder || 'Général' }));
   }

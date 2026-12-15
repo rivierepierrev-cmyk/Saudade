@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { SaudadeStats, DocumentItem, ExtractItem, ClozeItem } from '../types/saudade';
 import { BarChart3 } from 'lucide-react';
+import { daysUntilRecall } from '../lib/fsrs';
 
 interface StatsViewProps {
   stats: SaudadeStats;
@@ -131,9 +132,8 @@ export const StatsView: React.FC<StatsViewProps> = ({
 
     allItems.forEach((item) => {
       if (item.state === 'dismissed') return;
-      const stability = item.fsrs?.stability || 0;
-      // In FSRS: R(t) = (1 + t / (9 * S))^-1 => at R=0.70: t = 9 * S * (1/0.70 - 1) ≈ 3.857 * S
-      const daysTo70 = stability * 3.857;
+      // Each card's own forgetting curve (FSRS-7, or FSRS-6 for the cards still on it)
+      const daysTo70 = item.fsrs ? daysUntilRecall(item.fsrs, 0.7) : 0;
       if (daysTo70 < 3) b1++;
       else if (daysTo70 <= 7) b2++;
       else if (daysTo70 <= 30) b3++;

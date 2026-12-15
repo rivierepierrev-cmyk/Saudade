@@ -18,7 +18,7 @@
     "dist:deb": "npm run build && npm run build:server && electron-builder --publish never --linux deb",
     "dist:appimage": "npm run build && npm run build:server && electron-builder --publish never --linux AppImage",
     "lint": "tsc --noEmit",
-    "test": "node tests/store.test.cjs && tsx tests/cloze.test.ts && tsx tests/search.test.ts && tsx tests/math.test.ts && tsx tests/sync.test.ts && tsx tests/notes.test.ts && tsx tests/cards.test.ts && tsx tests/syncmodel.test.ts && node tests/syncfolder.test.cjs && node tests/syncwebdav.test.cjs && tsx tests/davurl.test.ts",
+    "test": "node tests/store.test.cjs && tsx tests/cloze.test.ts && tsx tests/search.test.ts && tsx tests/math.test.ts && tsx tests/sync.test.ts && tsx tests/notes.test.ts && tsx tests/cards.test.ts && tsx tests/syncmodel.test.ts && node tests/syncfolder.test.cjs && node tests/syncwebdav.test.cjs && tsx tests/davurl.test.ts && tsx tests/fsrs7.test.ts",
     "dist:win": "npm run build && npm run build:server && electron-builder --publish never --win nsis portable",
     "test:e2e": "npm run build && npm run build:server && npm run build:mobile && node tests/e2e/run.cjs",
     "build:mobile": "vite build --mode mobile --outDir dist-mobile"
@@ -56,7 +56,7 @@
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
     "tailwindcss": "^4.3.3",
-    "ts-fsrs": "^5.4.2",
+    "ts-fsrs": "^6.0.1",
     "tsx": "^4.21.0",
     "turndown": "^7.2.4",
     "turndown-plugin-gfm": "^1.0.2",
