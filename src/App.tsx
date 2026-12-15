@@ -26,7 +26,7 @@ import { OcclusionEditor, OcclusionNote } from './components/OcclusionEditor';
 import { fetchImage } from './lib/importers';
 import { isLeech, lapseMakesLeech } from './lib/leech';
 import { isWriting } from './lib/formats';
-import { installUpdate, useUpdates } from './lib/updates';
+import { installUpdate, startPhoneUpdate, usePhoneUpdate, useUpdates } from './lib/updates';
 import { isMobileApp } from './lib/platform';
 import { parseClozes } from './lib/math';
 import { onStorageError, isDesktop, dataLocation, takeSnapshot, openDataFolder } from './lib/kv';
@@ -997,6 +997,8 @@ export default function App() {
   // A new version downloaded: offer to restart (or it installs when the app quits).
   const update = useUpdates();
   const [updateDismissed, setUpdateDismissed] = useState(false);
+  // Phone: a newer release published, its APK installable from here.
+  const phoneUpdate = usePhoneUpdate(isMobileApp);
 
   // A card just became a leech: a notice offering to reword it.
   const [leechNotice, setLeechNotice] = useState<{ id: string; lapses: number; suspended: boolean } | null>(null);
@@ -1508,6 +1510,29 @@ export default function App() {
             title="Annuler (Ctrl+Z)"
           >
             Annuler
+          </button>
+        </div>
+      )}
+
+      {phoneUpdate?.status === 'available' && phoneUpdate.apkUrl && !updateDismissed && (
+        <div
+          role="status"
+          className="fixed top-20 inset-x-4 sm:left-auto sm:right-6 z-[60] flex flex-wrap items-center gap-3 pl-4 pr-2 py-2 bg-[var(--bg-ffffff)] border border-[var(--bd-e8e2d5)] rounded-xl shadow-lg text-xs text-[var(--fg-4a4137)]"
+        >
+          <span className="flex-1">Saudade {phoneUpdate.version} est disponible.</span>
+          <button
+            type="button"
+            onClick={() => void startPhoneUpdate()}
+            className="px-3 py-1.5 rounded-lg font-semibold text-white bg-[var(--bg-8c5e32)] hover:bg-[var(--bg-774d27)] cursor-pointer"
+          >
+            Mettre à jour
+          </button>
+          <button
+            type="button"
+            onClick={() => setUpdateDismissed(true)}
+            className="px-2 py-1.5 rounded-lg text-[var(--fg-695f54)] hover:bg-[var(--bg-f3efe8)] cursor-pointer"
+          >
+            Plus tard
           </button>
         </div>
       )}

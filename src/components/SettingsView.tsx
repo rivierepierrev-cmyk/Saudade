@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { Check, Download, FolderOpen, RotateCcw, Upload } from 'lucide-react';
 import { SyncSettings } from './SyncSettings';
 import { isMobileApp } from '../lib/platform';
-import { checkForUpdates, installUpdate, setAutoUpdates, useUpdates } from '../lib/updates';
+import { checkForUpdates, checkPhoneUpdate, installUpdate, setAutoUpdates, startPhoneUpdate, usePhoneUpdate, useUpdates } from '../lib/updates';
 
 interface SettingsViewProps {
   cardCount: number;
@@ -35,9 +35,49 @@ const DANGER =
   'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[var(--fg-a84236)] hover:bg-[var(--bg-fdf2f0)] border border-[var(--bd-f2d6d3)] rounded-lg transition-colors cursor-pointer disabled:opacity-45';
 const RETENTION_MARKS = [70, 75, 80, 85, 90, 95, 98];
 
+/** Réglages › Mises à jour on the phone: version, a newer release, install it. */
+const PhoneUpdatesSection: React.FC = () => {
+  const update = usePhoneUpdate(true)!;
+  const line =
+    update.status === 'checking'
+      ? 'Recherche d’une nouvelle version…'
+      : update.status === 'available'
+        ? update.apkUrl
+          ? `La version ${update.version} est disponible.`
+          : `La version ${update.version} est publiée sans clé de signature : elle ne peut pas remplacer cette application (voir le README, « Application Android »).`
+        : update.status === 'installing'
+          ? `Téléchargement de la version ${update.version}… L’installateur d’Android va s’ouvrir.`
+          : update.status === 'permission'
+            ? 'Autorisez Saudade à installer des applications (page qui vient de s’ouvrir), revenez, puis appuyez à nouveau sur « Mettre à jour ».'
+            : update.status === 'error'
+              ? `Mise à jour impossible : ${update.error}`
+              : 'Saudade est à jour.';
+  return (
+    <section className={SECTION} aria-labelledby="settings-updates">
+      <h2 id="settings-updates" className="text-sm font-semibold text-[var(--fg-28231d)]">
+        Mises à jour
+      </h2>
+      <p className="mt-1 text-xs text-[var(--fg-8c8072)]">Version {update.current}</p>
+      <p className={`mt-2 text-xs ${update.status === 'error' ? 'text-[var(--fg-a84236)]' : 'text-[var(--fg-695f54)]'}`}>{line}</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {(update.status === 'available' || update.status === 'permission') && update.apkUrl ? (
+          <button type="button" onClick={() => void startPhoneUpdate()} className={SECONDARY}>
+            Mettre à jour
+          </button>
+        ) : (
+          <button type="button" onClick={() => void checkPhoneUpdate()} disabled={update.status === 'checking' || update.status === 'installing'} className={SECONDARY}>
+            Vérifier maintenant
+          </button>
+        )}
+      </div>
+    </section>
+  );
+};
+
 /** Réglages › Mises à jour: version, automatic updates, check now. */
 const UpdatesSection: React.FC = () => {
   const updates = useUpdates();
+  if (isMobileApp) return <PhoneUpdatesSection />;
   if (!updates) return null;
   const line =
     !updates.supported

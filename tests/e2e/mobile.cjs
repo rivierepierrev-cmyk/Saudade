@@ -130,7 +130,14 @@ server.listen(0, '127.0.0.1', async () => {
     browser = await chromium.launch();
     const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
     phone.on('pageerror', (e) => errors.push('phone: ' + String(e)));
+    // GitHub announces a newer version, with a signed APK
+    await phone.route('https://api.github.com/**', (route) => route.fulfill({ json: { tag_name: 'v9.9.9', assets: [{ name: 'Saudade-9.9.9-android-debug.apk', browser_download_url: 'https://example.org/debug.apk' }, { name: 'Saudade-9.9.9-android.apk', browser_download_url: 'https://example.org/signed.apk' }] } }));
     await phone.goto(`http://127.0.0.1:${port}/`);
+    await phone.getByText('Saudade 9.9.9 est disponible.').waitFor();
+    await phone.getByRole('button', { name: 'Plus tard' }).click();
+    await phone.getByRole('button', { name: 'Réglages' }).click();
+    await phone.getByText('La version 9.9.9 est disponible.').waitFor();
+    await phone.getByRole('button', { name: 'Mettre à jour' }).waitFor();
     await phone.getByRole('button', { name: 'Réglages' }).click();
     await phone.getByLabel('Adresse WebDAV du dossier').fill(`http://127.0.0.1:${port}/dav/Saudade-sync`);
     await phone.getByLabel('Identifiant').fill(USER);
@@ -186,6 +193,7 @@ server.listen(0, '127.0.0.1', async () => {
 
     // 6. A second phone, with the folder copied onto it (Syncthing): it chooses that folder
     const phone2 = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+    await phone2.route('https://api.github.com/**', (route) => route.fulfill({ status: 404, json: { message: 'Not Found' } })); // nothing published
     phone2.on('pageerror', (e) => errors.push('phone2: ' + String(e)));
     await phone2.addInitScript(() => {
       const call = (op) => async (o) => (await fetch(`/folder/${op}`, { method: 'POST', body: JSON.stringify(o ?? {}) })).json();
@@ -227,6 +235,9 @@ server.listen(0, '127.0.0.1', async () => {
     assert.deepEqual(read('documents').map((d) => d.id), [], 'document deleted on the desktop');
     assert.deepEqual(read('clozes').map((c) => c.id), [], 'its card too');
 
+    await phone2.getByRole('button', { name: 'Réglages' }).click();
+    await phone2.getByText('Saudade est à jour.').waitFor();
+    assert.equal(await phone2.getByText(/est disponible/).count(), 0);
     assert.deepEqual(errors, []);
     console.log('MOBILE E2E OK', OUT);
   } catch (e) {

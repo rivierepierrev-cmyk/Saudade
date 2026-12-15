@@ -6,8 +6,9 @@ def appVersion() {
     return new JsonSlurper().parse(file('../../package.json')).version
 }
 def appVersionCode() {
+    // 1.1.57 -> 1010057: the patch is the CI run number (see .github/workflows/build.yml)
     def (major, minor, patch) = appVersion().tokenize('.').collect { it.toInteger() }
-    return major * 10000 + minor * 100 + patch
+    return major * 1000000 + minor * 10000 + patch
 }
 
 android {
@@ -17,7 +18,7 @@ android {
         applicationId "io.github.rivierepierrev.saudade"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        // From package.json: 1.2.3 -> versionName 1.2.3, versionCode 10203
+        // From package.json: 1.2.3 -> versionName 1.2.3, versionCode 1020003
         versionCode appVersionCode()
         versionName appVersion()
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"

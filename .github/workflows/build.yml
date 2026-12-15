@@ -1,10 +1,22 @@
 name: Build installers
+# Every change pushed to main becomes a new version (1.1.<run number>): once the
+# tests pass, it is published as a GitHub release, and the installed apps offer it
+# themselves (desktop: electron-updater; phone: Réglages › Mises à jour).
 on:
   workflow_dispatch:
   push:
-    tags: ['v*']
+    branches: [main]
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: v
+        run: echo "version=$(node -p "require('./package.json').version.split('.').slice(0, 2).join('.')").${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -32,7 +44,7 @@ jobs:
         run: xvfb-run -a npm run test:e2e
 
   build:
-    needs: test
+    needs: [test, version]
     timeout-minutes: 40
     strategy:
       fail-fast: false
@@ -65,6 +77,7 @@ jobs:
           else
             echo "No certificate: installers are not signed."
           fi
+      - run: npm version ${{ needs.version.outputs.version }} --no-git-tag-version --allow-same-version
       - run: npm run ${{ matrix.script }}
       - uses: actions/upload-artifact@v6
         with:
@@ -83,7 +96,7 @@ jobs:
   # the .jks in base64, ANDROID_KEYSTORE_PASSWORD), so that each APK updates the
   # installed app; otherwise a debug APK (installable, but each one replaces the app).
   android:
-    needs: test
+    needs: [test, version]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -93,6 +106,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - run: npm ci
+      - run: npm version ${{ needs.version.outputs.version }} --no-git-tag-version --allow-same-version
       - run: npm run build:mobile && npx cap sync android
       - name: Signing key
         env:
@@ -115,18 +129,20 @@ jobs:
         run: |
           mkdir -p release
           version=$(node -p "require('./package.json').version")
-          cp android/app/build/outputs/apk/$APK_TYPE/app-$APK_TYPE.apk "release/Saudade-$version-android.apk"
+          # Only a signed APK (always the same key) can update the installed app: the
+          # phone app offers "-android.apk" files, never "-android-debug.apk" ones.
+          suffix=$([ "$APK_TYPE" = release ] && echo android || echo android-debug)
+          cp android/app/build/outputs/apk/$APK_TYPE/app-$APK_TYPE.apk "release/Saudade-$version-$suffix.apk"
       - uses: actions/upload-artifact@v6
         with:
           name: saudade-android
           if-no-files-found: error
           path: release/*.apk
 
-  # Pushing a tag such as v1.1.0 publishes a GitHub release with the installers and
-  # the update files; installed apps update from it (the repository must be public).
+  # The release: installers, APK and the update files the installed apps read.
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build, e2e, android]
+    if: github.ref == 'refs/heads/main'
+    needs: [version, build, e2e, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -135,5 +151,9 @@ jobs:
         with: { path: artifacts, merge-multiple: true }
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ needs.version.outputs.version }}
+          name: Saudade ${{ needs.version.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
           files: artifacts/*
           generate_release_notes: true
