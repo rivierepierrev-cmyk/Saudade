@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Cloud, FolderOpen, RefreshCw } from 'lucide-react';
+import { DEFAULT_SYNC_FOLDER, normalizeDavUrl, userInDavUrl } from '../lib/sync/davUrl';
 import {
   SyncStatus, chooseFolder, disableSync, enableSync, getStatus, inspectFolder, onStatusChanged, syncAvailable, syncNow, syncTransport,
 } from '../lib/sync/client';
@@ -41,11 +42,14 @@ export const SyncSettings: React.FC<{ onDone: (message: string) => void }> = ({ 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmOff, setConfirmOff] = useState(false);
-  // Phone: Nextcloud reached through WebDAV (address of the folder, user, app password).
+  // Nextcloud reached directly through WebDAV (address of the folder, user, app password)…
   const [dav, setDav] = useState({ url: '', user: '', password: '' });
-  // …or a folder of the phone that Syncthing (or another app) keeps in sync.
-  const [phoneMode, setPhoneMode] = useState<'nextcloud' | 'folder'>('nextcloud');
-  const useDav = syncTransport === 'webdav' && phoneMode === 'nextcloud';
+  // …or a folder of this device kept in sync by another app (Nextcloud's client, Syncthing…).
+  // The phone starts on Nextcloud, the computer on a folder.
+  const onPhone = syncTransport === 'webdav';
+  const [mode, setMode] = useState<'nextcloud' | 'folder'>(onPhone ? 'nextcloud' : 'folder');
+  const useDav = mode === 'nextcloud';
+  const davUrl = normalizeDavUrl(dav.url);
   const [, setTick] = useState(0);
 
   useEffect(() => onStatusChanged(() => setStatus(getStatus())), []);
@@ -60,7 +64,7 @@ export const SyncSettings: React.FC<{ onDone: (message: string) => void }> = ({ 
 
   const pick = async () => {
     setError(null);
-    const chosen = useDav ? JSON.stringify({ ...dav, url: dav.url.trim(), user: dav.user.trim() }) : await chooseFolder();
+    const chosen = useDav ? JSON.stringify({ ...dav, url: davUrl, user: dav.user.trim() }) : await chooseFolder();
     if (!chosen) return;
     setBusy(true);
     const info = await inspectFolder(chosen).finally(() => setBusy(false));
@@ -173,20 +177,31 @@ export const SyncSettings: React.FC<{ onDone: (message: string) => void }> = ({ 
         Gardez la même bibliothèque sur plusieurs ordinateurs grâce à un dossier partagé (Nextcloud, Syncthing…). Tout ce qui y est
         écrit est chiffré avec votre phrase de passe : le serveur ne peut pas le lire.
       </p>
-      {syncTransport === 'webdav' && (
-        <fieldset className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-[var(--fg-4a4137)]">
-          <legend className="sr-only">Passer par</legend>
-          <label className="flex items-center gap-1.5 cursor-pointer">
-            <input type="radio" name="phone-mode" checked={phoneMode === 'nextcloud'} onChange={() => { setPhoneMode('nextcloud'); setFolder(null); setFolderInfo(null); setError(null); }} />
-            Nextcloud (WebDAV)
+      <fieldset className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-[var(--fg-4a4137)]">
+        <legend className="sr-only">Passer par</legend>
+        {(
+          [
+            ['nextcloud', 'Nextcloud (WebDAV)'],
+            ['folder', onPhone ? 'Dossier du téléphone (Syncthing…)' : 'Dossier de l’ordinateur (client Nextcloud, Syncthing…)'],
+          ] as const
+        ).map(([value, label]) => (
+          <label key={value} className="flex items-center gap-1.5 cursor-pointer">
+            <input
+              type="radio"
+              name="sync-transport"
+              checked={mode === value}
+              onChange={() => {
+                setMode(value);
+                setFolder(null);
+                setFolderInfo(null);
+                setError(null);
+              }}
+            />
+            {label}
           </label>
-          <label className="flex items-center gap-1.5 cursor-pointer">
-            <input type="radio" name="phone-mode" checked={phoneMode === 'folder'} onChange={() => { setPhoneMode('folder'); setFolder(null); setFolderInfo(null); setError(null); }} />
-            Dossier du téléphone (Syncthing…)
-          </label>
-        </fieldset>
-      )}
-      {syncTransport === 'webdav' && phoneMode === 'folder' && (
+        ))}
+      </fieldset>
+      {onPhone && mode === 'folder' && (
         <p className="text-xs text-[var(--fg-8c8072)]">
           Partagez le dossier de synchronisation avec le téléphone dans Syncthing (par exemple dans <span className="font-mono">Documents/Saudade-sync</span>),
           puis choisissez-le ici. Les échanges ont lieu quand Syncthing tourne sur le téléphone et sur un ordinateur en même temps.
@@ -195,14 +210,30 @@ export const SyncSettings: React.FC<{ onDone: (message: string) => void }> = ({ 
       {useDav ? (
         <div className="space-y-2">
           <p className="text-xs text-[var(--fg-8c8072)]">
-            Dans Nextcloud (Fichiers › Paramètres › WebDAV), copiez l’adresse WebDAV et ajoutez-y le nom du dossier partagé, par
-            exemple <span className="font-mono">…/remote.php/dav/files/vous/Saudade-sync</span>. Créez un mot de passe d’application
-            (Paramètres personnels › Sécurité).
+            Dans Nextcloud (Fichiers › Paramètres, en bas à gauche › WebDAV), copiez l’adresse WebDAV : un dossier{' '}
+            <span className="font-mono">{DEFAULT_SYNC_FOLDER}</span> y est utilisé (vous pouvez aussi ajouter le nom d’un autre dossier à la
+            fin). Créez un mot de passe d’application (Paramètres personnels › Sécurité).
           </p>
           <label className="block text-xs text-[var(--fg-695f54)]">
             Adresse WebDAV du dossier
-            <input type="url" value={dav.url} onChange={(e) => setDav({ ...dav, url: e.target.value })} className={`${INPUT} mt-1 block`} placeholder="https://…/remote.php/dav/files/…/Saudade-sync" />
+            <input
+              type="url"
+              value={dav.url}
+              onChange={(e) => {
+                // The user named in the address fills the "Identifiant" field, unless typed already.
+                const guessed = userInDavUrl(e.target.value);
+                const untouched = !dav.user || dav.user === userInDavUrl(dav.url);
+                setDav({ ...dav, url: e.target.value, user: untouched && guessed ? guessed : dav.user });
+              }}
+              className={`${INPUT} mt-1 block`}
+              placeholder="https://…/remote.php/dav/files/…"
+            />
           </label>
+          {davUrl && davUrl !== dav.url.trim().replace(/\/+$/, '') && (
+            <p className="text-[11px] text-[var(--fg-8c8072)] break-all">
+              Dossier utilisé : <span className="font-mono">{davUrl}</span>
+            </p>
+          )}
           <label className="block text-xs text-[var(--fg-695f54)]">
             Identifiant
             <input type="text" value={dav.user} onChange={(e) => setDav({ ...dav, user: e.target.value })} className={`${INPUT} mt-1 block`} autoComplete="username" />

@@ -93,7 +93,10 @@ La question n'est pas « m'en souviendrai-je ? » (ce sont les cartes qui serven
 
 ## Synchronisation entre ordinateurs
 
-Réglages (icône ⚙) → Synchronisation. Il faut un dossier que vos ordinateurs partagent déjà grâce à un client de synchronisation (Nextcloud, Syncthing, Dropbox…), par exemple `Nextcloud/Saudade-sync`.
+Réglages (icône ⚙) → Synchronisation, deux façons de partager le dossier, à choisir sur chaque appareil (elles se mélangent sans problème) :
+
+- **Nextcloud (WebDAV)**, sans rien installer : l'adresse WebDAV de Nextcloud (Fichiers › Paramètres, en bas à gauche), par exemple `nuage04.apps.education.fr/remote.php/dav/files/jean%20dupont` (`https://` est ajouté, et un dossier `Saudade-sync` est utilisé quand l'adresse est celle de la racine de vos fichiers ; « Dossier utilisé » l'affiche), l'identifiant (repris de l'adresse) et un mot de passe d'application (Paramètres personnels › Sécurité). Tous les appareils doivent utiliser le même dossier.
+- **Dossier de l'ordinateur** : un dossier que vos ordinateurs partagent déjà grâce à un client de synchronisation (client Nextcloud, Syncthing, Dropbox…), par exemple `Nextcloud/Saudade-sync`.
 
 1. Sur le premier ordinateur : choisir ce dossier, choisir une phrase de passe (deux fois), activer. La bibliothèque y est envoyée.
 2. Sur le deuxième : choisir le même dossier (une fois que le client l'a reçu), garder « Prendre la bibliothèque du dossier », saisir la même phrase de passe. Sa propre bibliothèque est sauvegardée dans `data/backups/` avant d'être remplacée.

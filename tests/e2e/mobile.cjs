@@ -1,6 +1,5 @@
 // The phone app (mobile build, in Chromium at phone size) and the desktop app
-// (Electron) share a library: the desktop through its folder, the phone through a
-// fake Nextcloud WebDAV server whose files ARE that folder. Joining, a review on the
+// (Electron) share a library: both through a fake Nextcloud WebDAV server. Joining, a review on the
 // phone, a setting on the desktop, an image, all both ways. Then a second phone uses
 // that folder as a folder of its own (as when Syncthing copies it to the phone).
 const { _electron, chromium } = require('playwright'); const fs = require('fs'); const os = require('os'); const path = require('path'); const assert = require('assert'); const http = require('http'); const zlib = require('zlib');
@@ -115,7 +114,12 @@ server.listen(0, '127.0.0.1', async () => {
     const dpage = await desktop.firstWindow(); await dpage.setViewportSize({ width: 1280, height: 900 }); await dpage.waitForSelector('nav');
     const errors = []; dpage.on('pageerror', (e) => errors.push(String(e)));
     await dpage.getByRole('button', { name: 'Réglages' }).click();
-    await dpage.getByRole('button', { name: 'Choisir le dossier…' }).click();
+    // the computer reaches Nextcloud directly too (WebDAV, no client)
+    await dpage.getByLabel('Nextcloud (WebDAV)').check();
+    await dpage.getByLabel('Adresse WebDAV du dossier').fill(`127.0.0.1:${port}/dav/Saudade-sync`.replace(/^/, 'http://'));
+    await dpage.getByLabel('Identifiant').fill(USER);
+    await dpage.getByLabel('Mot de passe d’application').fill(PASSWORD);
+    await dpage.getByRole('button', { name: 'Se connecter' }).click();
     await dpage.getByLabel('Phrase de passe (8 caractères au moins)').fill('cerise-orage-42');
     await dpage.getByLabel('Confirmer la phrase de passe').fill('cerise-orage-42');
     await dpage.getByRole('button', { name: 'Activer la synchronisation' }).click();
