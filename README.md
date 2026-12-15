@@ -130,9 +130,9 @@ Les données du téléphone sont gardées dans le stockage de l'application ; le
 Construire : `npm run build:mobile && npx cap sync android`, puis `cd android && ./gradlew assembleRelease` (SDK Android requis). La CI signe l'APK si les secrets `ANDROID_KEYSTORE_B64` (keystore encodé en base64) et `ANDROID_KEYSTORE_PASSWORD` existent ; sinon elle produit un APK de débogage, signé chaque fois par une clé différente : pour le mettre à jour il faut désinstaller l'ancien (la synchronisation redonne ensuite la bibliothèque). Gardez toujours la même clé : Android refuse une mise à jour signée par une autre.
 
 ## Installation
-- **Linux Mint / Ubuntu / Debian (recommandé)** : `sudo apt install ./Saudade-1.1.0-linux-amd64.deb`, puis lancez Saudade depuis le menu (ou la commande `saudade`).
+- **Linux Mint / Ubuntu / Debian (recommandé)** : `sudo apt install ./Saudade-<version>-linux-amd64.deb`, puis lancez Saudade depuis le menu (ou la commande `saudade`).
 - **AppImage** (autres distributions) : `chmod +x Saudade-*.AppImage && ./Saudade-*.AppImage`. Sur Ubuntu 24.04+ et dérivés, où AppArmor bloque le bac à sable de Chromium pour les AppImage, Saudade démarre automatiquement sans ce bac à sable ; le .deb, lui, le conserve.
-- **Windows** : lancez `Saudade-1.1.0-win-x64.exe` (installateur) ou la version portable. Tant qu'aucun certificat n'est configuré (voir plus bas), l'application n'est pas signée : au premier lancement, Windows SmartScreen affiche un avertissement → « Informations complémentaires » → « Exécuter quand même ».
+- **Windows** : lancez `Saudade-<version>-win-x64.exe` (installateur, se met à jour seul) ou `Saudade-<version>-win-x64-portable.exe` (version portable, sans mise à jour automatique). Tant qu'aucun certificat n'est configuré (voir plus bas), l'application n'est pas signée : au premier lancement, Windows SmartScreen affiche un avertissement → « Informations complémentaires » → « Exécuter quand même ».
 
 ### Mises à jour automatiques
 

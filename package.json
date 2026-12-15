@@ -103,6 +103,9 @@
       ],
       "icon": "build/icon.png"
     },
+    "portable": {
+      "artifactName": "Saudade-${version}-${os}-${arch}-portable.${ext}"
+    },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
